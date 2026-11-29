@@ -19,6 +19,9 @@ mybatis-plus:
     map-underscore-to-camel-case: true
   global-config:
     banner: false
+    db-config:
+      # 测试库表均为自增主键；避免雪花 ID 在宿主时钟回拨时拒绝生成。
+      id-type: auto
 
 appoint:
   registration:
