@@ -724,7 +724,8 @@ paths:
                 code: 0
                 message: success
                 data:
-                  - doctorId: '101'
+                  - id: '401'
+                    doctorId: '101'
                     doctorNo: DOC000101
                     appointmentDate: '2026-11-14'
                     sessionType: MORNING_FIRST
@@ -738,7 +739,8 @@ paths:
                     bookingClosesAt: '2026-11-14T07:45:00'
                     availability: AVAILABLE
                     serverTime: '2026-11-14T07:30:00'
-                  - doctorId: '101'
+                  - id: null
+                    doctorId: '101'
                     doctorNo: DOC000101
                     appointmentDate: '2026-11-14'
                     sessionType: MORNING_SECOND
@@ -2722,6 +2724,7 @@ components:
       type: object
       description: 场次响应。单次查询返回今天、明天、后天共 12 项。
       required:
+        - id
         - doctorId
         - doctorNo
         - appointmentDate
@@ -2737,6 +2740,11 @@ components:
         - availability
         - serverTime
       properties:
+        id:
+          type: string
+          nullable: true
+          description: 已生成场次的内部 ID；尚未生成的实际场次为 null。新预约请求使用医生、日期和场次类型定位，不依赖该字段。
+          example: '401'
         doctorId:
           type: string
           example: '101'

@@ -54,8 +54,8 @@ docs/openapi/
 在 `docs/openapi` 目录执行：
 
 ```bash
-npx -y @redocly/cli@latest lint openapi.yaml
-npx -y @redocly/cli@latest bundle openapi.yaml -o dist/openapi.yaml
+npx -y @redocly/cli@2.84.0 lint openapi.yaml
+npx -y @redocly/cli@2.84.0 bundle openapi.yaml -o dist/openapi.yaml
 ```
 
 `lint` 校验规范、引用和示例；`bundle` 把多文件合并成单文件，方便 Apifox/Postman 导入。
@@ -114,14 +114,14 @@ ss -ltn | grep ':8090' || echo "8090 已停止"
 预览页读取 `dist/openapi.yaml`，不读取源文件。修改 `paths/` 或 `components/` 后重新生成：
 
 ```bash
-npx -y @redocly/cli@latest lint openapi.yaml
-npx -y @redocly/cli@latest bundle openapi.yaml -o dist/openapi.yaml
+npx -y @redocly/cli@2.84.0 lint openapi.yaml
+npx -y @redocly/cli@2.84.0 bundle openapi.yaml -o dist/openapi.yaml
 ```
 
 然后刷新浏览器。如果 CDN 不可用，可以使用 Redocly 本地预览：
 
 ```bash
-npx -y @redocly/cli@latest preview-docs dist/openapi.yaml
+npx -y @redocly/cli@2.84.0 preview-docs dist/openapi.yaml
 ```
 
 ## 导入 Apifox / Postman

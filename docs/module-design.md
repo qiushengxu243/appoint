@@ -52,7 +52,7 @@
 
 ## 头像存储
 
-浏览器只访问 Spring Boot。上传时后端校验 JPEG/PNG/WebP 的文件头、大小和尺寸，生成 `avatars/{userId}/{UUID}.{ext}` 对象键并写入 SeaweedFS 的 S3 接口；随后更新 `users.avatar_key`、`avatar_content_type`、`avatar_updated_at`。数据库更新失败时删除刚写入的新对象；成功后再尽力删除旧对象，删除失败只留下孤立文件，不回滚用户操作。
+浏览器只访问 Spring Boot。上传时后端校验文件头和大小；JPEG/PNG 额外校验尺寸，WebP 受 JDK ImageIO 限制只校验文件头和大小，生成 `avatars/{userId}/{UUID}.{ext}` 对象键并写入 SeaweedFS 的 S3 接口；随后更新 `users.avatar_key`、`avatar_content_type`、`avatar_updated_at`。数据库更新失败时删除刚写入的新对象；成功后再尽力删除旧对象，删除失败只留下孤立文件，不回滚用户操作。
 
 读取接口 `GET /api/v1/users/{id}/avatar` 免登录，由后端从 SeaweedFS 取回图片并设置 `Content-Type`、`ETag` 和长期缓存头。数据库只保存对象键，不保存对象存储 URL，便于以后替换存储实现。
 

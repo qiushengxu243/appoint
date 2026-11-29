@@ -1,6 +1,6 @@
 # 医院预约系统
 
-医院预约系统提供预约挂号、模拟支付、到院签到、医生接诊和站内消息中心。管理员维护医院、科室、医生档案、挂号费和每场容量。项目使用 Spring Boot、Vue 3、MySQL、Redis、RabbitMQ 和 SeaweedFS，适用于本地演示和开发。
+医院预约系统提供预约挂号、模拟支付、到院签到、医生接诊和站内消息中心。管理员维护医院、科室、医生档案、挂号费和每场容量。项目使用 Spring Boot、Vue 3、MySQL、Redis、RabbitMQ、Mailpit 和 SeaweedFS，适用于本地演示和开发。
 
 ## 快速启动
 
@@ -35,6 +35,7 @@ python3 scripts/local_env.py start demo
 | 通用约定与业务规则 | [REST API](docs/api.md) |
 | 联调或导入 API 契约 | [OpenAPI 契约](docs/openapi/README.md) |
 | 切换或重置环境、调时或查日志 | [本地环境指南](docs/environments.md) |
+| 执行压测或查看容量报告 | [压测说明](loadtest/README.md) |
 | 单独开发或构建前端 | [前端说明](frontend/README.md) |
 
 ## 自动化测试

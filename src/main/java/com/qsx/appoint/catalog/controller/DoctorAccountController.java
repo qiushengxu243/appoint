@@ -16,9 +16,9 @@ import org.springframework.web.bind.annotation.*;
 public class DoctorAccountController {
     private final DoctorAccountService accounts;
 
-    @PutMapping("/{id}/account")
-    public Result<DoctorAccountResponse> bindAccount(@PathVariable Long id,
+    @PutMapping("/{doctorId}/account")
+    public Result<DoctorAccountResponse> bindAccount(@PathVariable Long doctorId,
                                                     @Valid @RequestBody BindDoctorAccountRequest request) {
-        return Result.success(accounts.bindAccount(id, request.userId()));
+        return Result.success(accounts.bindAccount(doctorId, request.userId()));
     }
 }

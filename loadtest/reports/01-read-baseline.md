@@ -5,7 +5,7 @@
 | 项 | 值 |
 | --- | --- |
 | 日期 | 2026-11-27 |
-| 分支 | `test/k6-loadtest` |
+| 运行分支（已合并） | `test/k6-loadtest` |
 | 后端环境 | `test` |
 | 机器 | WSL2，Linux 6.18.33.2 |
 | 部署方式 | Docker Compose + 本地 Spring Boot |

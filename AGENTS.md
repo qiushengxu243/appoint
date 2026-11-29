@@ -5,7 +5,7 @@
 ## 开发与验证
 
 - 先说明多步骤任务的目标、关键假设和完成条件。涉及业务结果的歧义先澄清，常规实现沿用项目约定。
-- 按变更范围运行相关检查，并报告执行结果和未验证范围。[测试命令](README.md#自动化测试)包含单元、MockMvc、Testcontainers MySQL、前端和脚本测试，均使用独立测试资源。手动联调用 test 环境。
+- 按变更范围运行相关检查，并报告执行结果和未验证范围。[测试命令](README.md#自动化测试)包含单元、MockMvc、Testcontainers MySQL/Redis、RabbitMQ 通知集成、前端和脚本测试，均使用独立测试资源。手动联调用 test 环境。压测流程见 [loadtest 说明](loadtest/README.md)，不纳入默认测试命令。
 
 ## 文档
 

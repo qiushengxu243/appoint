@@ -44,11 +44,11 @@ public class UserAvatarController {
         return Result.success(avatarService.removeAvatar((Long) authentication.getPrincipal()));
     }
 
-    @GetMapping("/{userId}/avatar")
-    public ResponseEntity<byte[]> get(@PathVariable Long userId,
+    @GetMapping("/{id}/avatar")
+    public ResponseEntity<byte[]> get(@PathVariable Long id,
                                       @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false)
                                       String ifNoneMatch) {
-        AvatarResource avatar = avatarService.getAvatar(userId);
+        AvatarResource avatar = avatarService.getAvatar(id);
         if (avatar.etag().equals(ifNoneMatch)) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED)
                     .eTag(avatar.etag())
