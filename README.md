@@ -2,6 +2,69 @@
 
 医院预约系统提供预约挂号、模拟支付、到院签到、医生接诊和站内消息中心。管理员维护医院、科室、医生档案、挂号费和每场容量。项目使用 Spring Boot、Vue 3、MySQL、Redis、RabbitMQ、Mailpit 和 SeaweedFS，适用于本地演示和开发。
 
+## 页面预览
+
+点击图片查看原图。
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/01-login.png">
+        <img src="docs/screenshots/01-login.png" alt="登录页面" width="100%">
+      </a>
+      <br><sub>登录</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/18-booking-home.png">
+        <img src="docs/screenshots/18-booking-home.png" alt="预约挂号页面" width="100%">
+      </a>
+      <br><sub>预约挂号</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/21-schedules-selected.png">
+        <img src="docs/screenshots/21-schedules-selected.png" alt="场次选择页面" width="100%">
+      </a>
+      <br><sub>场次选择</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/23-confirm.png">
+        <img src="docs/screenshots/23-confirm.png" alt="核对预约页面" width="100%">
+      </a>
+      <br><sub>核对下单</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/26-appointment-paid.png">
+        <img src="docs/screenshots/26-appointment-paid.png" alt="预约详情与支付页面" width="100%">
+      </a>
+      <br><sub>预约详情与支付</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/14-patients.png">
+        <img src="docs/screenshots/14-patients.png" alt="就诊人管理页面" width="100%">
+      </a>
+      <br><sub>就诊人</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/44-notifications-complete.png">
+        <img src="docs/screenshots/44-notifications-complete.png" alt="消息中心页面" width="100%">
+      </a>
+      <br><sub>消息中心</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/16-account-avatar.png">
+        <img src="docs/screenshots/16-account-avatar.png" alt="个人信息页面" width="100%">
+      </a>
+      <br><sub>个人信息</sub>
+    </td>
+  </tr>
+</table>
+
 ## 快速启动
 
 在 Linux 或 WSL2 中准备 Git、JDK 21、Python 3、Node.js `>=24.12.0 <25`（含 npm）和支持 `docker compose up --wait` 的 Docker Compose。Windows 使用 Docker Desktop 时，在 Docker Desktop 启用当前 WSL 发行版的集成。首次启动需要下载依赖和镜像。
