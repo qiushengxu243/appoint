@@ -65,6 +65,8 @@
   </tr>
 </table>
 
+完整验收截图见[截图索引](docs/screenshots/README.md)。
+
 ## 快速启动
 
 在 Linux 或 WSL2 中准备 Git、JDK 21、Python 3、Node.js `>=24.12.0 <25`（含 npm）和支持 `docker compose up --wait` 的 Docker Compose。Windows 使用 Docker Desktop 时，在 Docker Desktop 启用当前 WSL 发行版的集成。首次启动需要下载依赖和镜像。
@@ -95,11 +97,13 @@ python3 scripts/local_env.py start demo
 | 想做什么 | 阅读入口 |
 | --- | --- |
 | 填写演示就诊人 | [就诊人示例](docs/patient-examples.md) |
+| 查看完整页面截图 | [截图索引](docs/screenshots/README.md) |
 | 通用约定与业务规则 | [REST API](docs/api.md) |
 | 联调或导入 API 契约 | [OpenAPI 契约](docs/openapi/README.md) |
 | 切换或重置环境、调时或查日志 | [本地环境指南](docs/environments.md) |
 | 执行压测或查看容量报告 | [压测说明](loadtest/README.md) |
 | 单独开发或构建前端 | [前端说明](frontend/README.md) |
+| 了解 Agent 协作约定 | [Agent 协作说明](AGENTS.md) |
 
 ## 自动化测试
 

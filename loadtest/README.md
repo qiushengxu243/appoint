@@ -125,7 +125,7 @@ k6 run -e LOAD_PASSWORD="$LOCAL_SEED_PASSWORD" loadtest/k6/01-read-baseline.js
 
 ### 5. 写报告
 
-复制 `reports/TEMPLATE.md` 为 `reports/01-read-baseline.md`，填入真实结果。报告是提交物，原始 JSON 不提交。
+复制 [reports/TEMPLATE.md](reports/TEMPLATE.md) 为 [reports/01-read-baseline.md](reports/01-read-baseline.md)，填入真实结果。报告是提交物，原始 JSON 不提交。
 
 ## 场景 B：单场次抢号正确性
 
