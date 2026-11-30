@@ -3,10 +3,13 @@ import { onMounted, ref } from "vue";
 import { api } from "../api";
 import { message } from "../api/client";
 import { useRequest } from "../composables/useRequest";
+import { useConfirm } from "../composables/useConfirm";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
 import type { BookingSettings } from "../api/types";
-import { time } from "../lib/presentation";
+import { dateTime } from "../lib/presentation";
 const { data, loading, error, run } = useRequest<BookingSettings | null>(null);
+const confirm = useConfirm();
 const capacity = ref(20),
   fee = ref("10.00"),
   busy = ref(false),
@@ -20,13 +23,13 @@ async function load() {
   }
 }
 async function save() {
-  if (
-    busy.value ||
-    !window.confirm(
-      `确认每场容量${capacity.value}人、挂号费${fee.value}元？仅影响之后首次生成的场次，已有场次和订单保留原设置。`,
-    )
-  )
-    return;
+  if (busy.value) return;
+  const ok = await confirm({
+    title: "保存预约设置",
+    message: `确认每场容量 ${capacity.value} 人、挂号费 ${fee.value} 元？已有场次和订单保留原设置。`,
+    confirmText: "保存设置",
+  });
+  if (!ok) return;
   busy.value = true;
   actionError.value = "";
   notice.value = "";
@@ -42,8 +45,10 @@ async function save() {
 onMounted(load);
 </script>
 <template>
-  <h1>统一预约设置</h1>
-  <p class="lead">容量和挂号费应用于之后首次生成的场次。</p>
+  <PageHeader
+    title="统一预约设置"
+    description="容量和挂号费应用于之后首次生成的场次。"
+  />
   <RequestState :loading="loading" :error="error" @retry="load"
     ><section class="panel">
       <form class="form settings-form" @submit.prevent="save">
@@ -65,14 +70,12 @@ onMounted(load);
             step="0.01"
         /></label>
         <p>币种：人民币 CNY</p>
-        <p class="notice warning">
-          已有场次保留原容量和费用，已有订单保留原快照。同一天的不同场次可能使用不同设置。
-        </p>
+        <p class="notice warning">已有场次与订单保留原设置，新场次生效。</p>
         <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
         <p v-if="notice" class="notice" role="status">{{ notice }}</p>
         <button class="primary" :disabled="busy">
-          {{ busy ? "正在保存…" : "核对并保存设置" }}</button><small
-          >最近更新 {{ time(data?.updatedAt) }}</small
+          {{ busy ? "正在保存…" : "保存设置" }}</button><small
+          >最近更新 {{ dateTime(data?.updatedAt) }}</small
         >
       </form>
     </section></RequestState

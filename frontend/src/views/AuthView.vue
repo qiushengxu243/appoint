@@ -9,6 +9,7 @@ const route = useRoute(),
   router = useRouter(),
   auth = useAuth();
 const register = computed(() => route.path === "/register");
+const registered = computed(() => route.query.registered === "1");
 const email = ref(""),
   password = ref(""),
   visible = ref(false),
@@ -42,7 +43,7 @@ async function sendCode() {
   success.value = "";
   try {
     await api.sendRegistrationCode(email.value.trim().toLowerCase());
-    success.value = "验证码已发送，有效期5分钟。请在 Mailpit 查看邮件。";
+    success.value = "验证码已发送，请查收邮件（5 分钟内有效）。";
   } catch (e) {
     error.value = message(e);
   } finally {
@@ -76,10 +77,12 @@ async function submit() {
       );
       resetRegistration();
       password.value = "";
-      success.value = "注册成功，请登录。";
       await router.replace({
         path: "/login",
-        query: { redirect: safeReturn(route.query.redirect) },
+        query: {
+          redirect: safeReturn(route.query.redirect),
+          registered: "1",
+        },
       });
     } else {
       await auth.login(email.value, password.value);
@@ -113,8 +116,11 @@ async function submit() {
           >{{ register ? "已有账号" : "注册账号" }}</RouterLink
         >
       </div>
+      <p v-if="registered" class="notice success" role="status">
+        注册成功，请使用新账号登录。
+      </p>
       <p v-if="route.query.unavailable" class="notice">
-        暂时无法验证会话，请检查服务连接后重试。
+        服务暂时不可用，请稍后重试。
       </p>
       <form class="form" @submit.prevent="submit">
         <p v-if="register">
@@ -195,8 +201,8 @@ async function submit() {
         <p class="muted">
           {{
             register
-              ? "注册账号默认获得普通用户身份。"
-              : "请先登录。医生与管理员沿用同一入口。"
+              ? "注册后即可维护就诊人并预约挂号。"
+              : "医生与管理员请使用工作账号登录。"
           }}
         </p>
       </form>

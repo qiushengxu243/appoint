@@ -3,8 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { api } from "../api";
 import { message } from "../api/client";
 import { useRequest } from "../composables/useRequest";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
 import { useAuth } from "../stores/auth";
+import { roleNames } from "../lib/presentation";
 import type { User } from "../api/types";
 
 const auth = useAuth();
@@ -108,20 +110,20 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <h1>个人信息</h1>
+  <PageHeader title="个人信息" description="管理登录账号、角色和头像。" />
   <RequestState :loading="loading" :error="error" @retry="load">
     <section v-if="data" class="panel">
       <dl class="facts">
-        <dt>账号ID</dt>
+        <dt>账号 ID</dt>
         <dd>{{ data.id }}</dd>
         <dt>登录邮箱</dt>
         <dd>{{ data.email }}</dd>
-        <dt>当前数据库角色</dt>
-        <dd>{{ data.roles.join("、") }}</dd>
+        <dt>账号角色</dt>
+        <dd>
+          {{ data.roles.map((role) => roleNames[role] || role).join("、") }}
+        </dd>
       </dl>
-      <p class="notice">
-        获得新角色后请退出并重新登录，菜单和访问权限才会更新。
-      </p>
+      <p class="notice">角色变更后需重新登录生效。</p>
     </section>
     <section v-if="data" class="panel avatar-panel">
       <h2>头像</h2>

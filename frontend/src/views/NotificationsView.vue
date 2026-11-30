@@ -2,9 +2,10 @@
 import { onMounted } from "vue";
 import { api } from "../api";
 import type { NotificationSummary } from "../api/types";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
 import { useRequest } from "../composables/useRequest";
-import { time } from "../lib/presentation";
+import { dateTime } from "../lib/presentation";
 
 const {
   data: items,
@@ -16,20 +17,22 @@ const load = () => run(() => api.notifications());
 onMounted(load);
 </script>
 <template>
-  <div class="section-heading">
-    <div>
-      <h1>消息中心</h1>
-      <p class="lead">预约确认、签到和接诊进度会在这里更新。</p>
-    </div>
-    <button type="button" :disabled="loading" @click="load">
-      {{ loading ? "正在刷新…" : "刷新" }}
-    </button>
-  </div>
+  <PageHeader
+    title="消息中心"
+    description="预约确认、签到和接诊进度会在这里更新。"
+  >
+    <template #actions>
+      <button type="button" :disabled="loading" @click="load">
+        {{ loading ? "正在刷新…" : "刷新" }}
+      </button>
+    </template>
+  </PageHeader>
   <RequestState
     :loading="loading"
     :error="error"
     :empty="!items.length"
     empty-text="暂无消息"
+    empty-description="预约、签到和接诊后，这里会出现对应消息。"
     @retry="load"
     ><div class="notification-list" aria-label="消息列表">
       <RouterLink
@@ -41,11 +44,14 @@ onMounted(load);
         <span class="notification-copy">
           <strong>{{ item.title }}</strong>
           <span class="muted"
-            >{{ item.patientName }} · {{ time(item.occurredAt) }}</span
+            >{{ item.patientName }} · {{ dateTime(item.occurredAt) }}</span
           >
         </span>
         <span class="notification-arrow" aria-hidden="true">查看详情 →</span>
       </RouterLink>
-    </div></RequestState
+    </div>
+    <template #empty>
+      <RouterLink class="button" to="/booking">去预约</RouterLink>
+    </template></RequestState
   >
 </template>

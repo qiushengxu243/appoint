@@ -1,4 +1,23 @@
-import type { Appointment, Money, VisitStatus } from "../api/types";
+import type { Appointment, Money, Role, VisitStatus } from "../api/types";
+export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
+export const roleNames: Record<Role, string> = {
+  USER: "普通用户",
+  DOCTOR: "医生",
+  ADMIN: "管理员",
+};
+export const environmentNames: Record<string, string> = {
+  dev: "开发环境",
+  test: "测试环境",
+  demo: "演示环境",
+};
+export const bookingSteps = ["选择医院", "选择医生", "选择场次", "核对预约"];
+export const appointmentSteps = [
+  "待支付",
+  "已确认",
+  "候诊中",
+  "就诊中",
+  "已就诊",
+];
 export const sessionNames: Record<string, string> = {
   MORNING_FIRST: "上午第一段",
   MORNING_SECOND: "上午第二段",
@@ -22,6 +41,58 @@ export function money(value: Money) {
 }
 export function time(value: string | null | undefined) {
   return value ? value.replace("T", " ").slice(0, 19) : "—";
+}
+export function dateTime(value: string | null | undefined) {
+  return value ? value.replace("T", " ").slice(0, 16) : "—";
+}
+function weekday(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return "";
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  );
+  return "日一二三四五六"[date.getUTCDay()];
+}
+export function shortDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return value;
+  return `${Number(match[2])}月${Number(match[3])}日 周${weekday(value)}`;
+}
+export function longDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return value;
+  return `${match[1]}年${Number(match[2])}月${Number(match[3])}日 周${weekday(value)}`;
+}
+export function appointmentTone(a: Appointment): Tone {
+  if (a.status === "CANCELLED") return "neutral";
+  if (a.paymentExpired || a.status === "EXPIRED") return "danger";
+  if (a.status === "CONFIRMED") {
+    switch (a.visit?.status) {
+      case "COMPLETED":
+        return "success";
+      case "IN_PROGRESS":
+        return "info";
+      case "WAITING":
+      case "NOT_CHECKED_IN":
+        return "warning";
+      default:
+        return "success";
+    }
+  }
+  if (a.workflowStatus === "WAITING_FOR_PAYMENT" || a.canPay) return "warning";
+  return "neutral";
+}
+export function visitTone(status: VisitStatus): Tone {
+  switch (status) {
+    case "COMPLETED":
+      return "success";
+    case "IN_PROGRESS":
+      return "info";
+    case "WAITING":
+      return "warning";
+    default:
+      return "neutral";
+  }
 }
 export function epoch(value: string) {
   return Date.parse(

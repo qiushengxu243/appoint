@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { api } from "../api";
 import { message } from "../api/client";
 import { useCatalog } from "../composables/useCatalog";
+import { useConfirm } from "../composables/useConfirm";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
 type Kind = "hospitals" | "departments" | "doctors";
 interface Row {
@@ -32,6 +34,7 @@ const kind = ref<Kind>("hospitals"),
   notice = ref("");
 const form = reactive({ name: "", address: "", title: "", introduction: "" });
 const names = { hospitals: "医院", departments: "科室", doctors: "医生" };
+const confirm = useConfirm();
 const rows = computed<Row[]>(() =>
   kind.value === "hospitals"
     ? hospitals.value
@@ -39,6 +42,11 @@ const rows = computed<Row[]>(() =>
       ? departments.value
       : doctors.value,
 );
+const counts = computed(() => ({
+  hospitals: hospitals.value.length,
+  departments: departments.value.length,
+  doctors: doctors.value.length,
+}));
 watch([kind, hospitalId, departmentId], () => {
   formOpen.value = false;
   actionError.value = "";
@@ -64,7 +72,7 @@ async function save() {
     editing.value?.introduction &&
     !form.introduction.trim()
   ) {
-    actionError.value = "当前接口不支持清空医生简介，请保留原文或填写新简介。";
+    actionError.value = "编辑时请保留或填写简介。";
     return;
   }
   const payload: Record<string, string> = { name: form.name.trim() };
@@ -92,13 +100,14 @@ async function save() {
   }
 }
 async function remove(row: Row) {
-  if (
-    busy.value ||
-    !window.confirm(
-      `删除${row.name}？仍有关联资料或历史业务引用时会被拒绝，不级联删除。`,
-    )
-  )
-    return;
+  if (busy.value) return;
+  const ok = await confirm({
+    title: `删除${names[kind.value]}`,
+    message: `删除${row.name}？存在关联资料或历史业务时无法删除。`,
+    confirmText: "删除",
+    tone: "danger",
+  });
+  if (!ok) return;
   busy.value = true;
   actionError.value = "";
   notice.value = "";
@@ -115,17 +124,17 @@ async function remove(row: Row) {
 onMounted(load);
 </script>
 <template>
-  <h1>医院、科室与医生</h1>
-  <p class="lead">逐级维护目录资料</p>
-  <div class="actions">
+  <PageHeader title="医院、科室与医生" description="逐级维护目录资料" />
+  <div class="segmented" role="group" aria-label="目录层级">
     <button
       v-for="k in ['hospitals', 'departments', 'doctors'] as const"
       :key="k"
+      type="button"
       :disabled="busy"
       :aria-pressed="kind === k"
       @click="kind = k"
     >
-      {{ names[k] }}
+      {{ names[k] }}<small>{{ counts[k] }}</small>
     </button>
   </div>
   <div v-if="kind !== 'hospitals'" class="parent-fields">
@@ -170,9 +179,7 @@ onMounted(load);
         ><label v-if="kind === 'hospitals'"
           >地址<input v-model="form.address" required maxlength="200" /></label
         ><template v-if="kind === 'doctors'"
-          ><p v-if="editing" class="muted">
-            医生编号 {{ editing.doctorNo }}（系统生成，不可编辑）
-          </p>
+          ><p v-if="editing" class="muted">医生编号 {{ editing.doctorNo }}</p>
           <label
             >职称<input v-model="form.title" required maxlength="64" /></label
           ><label
@@ -180,7 +187,7 @@ onMounted(load);
               v-model="form.introduction"
               maxlength="500"
             ></textarea
-            ><small>当前接口不支持清空已有简介或更换所属科室。</small></label
+            ><small v-if="editing">编辑时请保留或填写简介。</small></label
           ></template
         >
         <div class="actions">
@@ -195,6 +202,11 @@ onMounted(load);
         </div>
       </form>
       <table v-else-if="rows.length" class="data-table">
+        <caption class="sr-only">
+          {{
+            names[kind]
+          }}列表
+        </caption>
         <thead>
           <tr>
             <th>名称</th>
@@ -241,7 +253,11 @@ onMounted(load);
           </tr>
         </tbody>
       </table>
-      <p v-else class="feedback">暂无{{ names[kind] }}资料</p>
+      <div v-else class="state-panel">
+        <span class="state-icon" aria-hidden="true">＋</span>
+        <h2>暂无{{ names[kind] }}资料</h2>
+        <p>可以从右上角新增第一条资料。</p>
+      </div>
     </section></RequestState
   >
 </template>

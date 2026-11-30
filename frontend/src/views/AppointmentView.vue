@@ -5,11 +5,19 @@ import { api } from "../api";
 import { message } from "../api/client";
 import type { Appointment } from "../api/types";
 import { useRequest } from "../composables/useRequest";
+import { useConfirm } from "../composables/useConfirm";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
+import StepProgress from "../components/StepProgress.vue";
 import {
+  appointmentSteps,
+  appointmentTone,
+  dateTime,
   epoch,
   label,
+  longDate,
   money,
+  shortDate,
   sessionNames,
   time,
   visitNames,
@@ -21,6 +29,7 @@ const paymentNames: Record<string, string> = {
   CLOSED: "已关闭",
 };
 const route = useRoute();
+const confirm = useConfirm();
 const { data, loading, error, run, invalidate } =
   useRequest<Appointment | null>(null);
 const busy = ref(false),
@@ -53,6 +62,30 @@ const canCheckIn = computed(
     !!data.value?.visit?.canCheckIn &&
     serverNow.value < epoch(data.value.visit.checkInClosesAt),
 );
+const statusTone = computed(() =>
+  data.value ? appointmentTone(data.value) : "neutral",
+);
+const showProgress = computed(
+  () =>
+    !!data.value &&
+    data.value.status !== "CANCELLED" &&
+    data.value.status !== "EXPIRED" &&
+    !data.value.paymentExpired,
+);
+const progressStep = computed(() => {
+  const appointment = data.value;
+  if (!appointment || appointment.status !== "CONFIRMED") return 0;
+  switch (appointment.visit?.status) {
+    case "WAITING":
+      return 2;
+    case "IN_PROGRESS":
+      return 3;
+    case "COMPLETED":
+      return 4;
+    default:
+      return 1;
+  }
+});
 async function load() {
   if (loading.value) return false;
   const id = String(route.params.id);
@@ -67,16 +100,31 @@ async function act(action: "cancel" | "checkIn" | "pay") {
   if (busy.value || loading.value || !data.value) return;
   const a = data.value,
     id = a.id;
-  if (
-    action === "cancel" &&
-    !window.confirm(`取消${a.patient.name}在${a.appointmentDate}的预约？`)
-  )
-    return;
-  if (
-    action === "checkIn" &&
-    !window.confirm("请确认已经到院，签到后进入候诊。")
-  )
-    return;
+  if (action === "cancel") {
+    const ok = await confirm({
+      title: "取消预约",
+      message: `取消${a.patient.name}在${shortDate(a.appointmentDate)}的预约？`,
+      confirmText: "取消预约",
+      tone: "danger",
+    });
+    if (!ok) return;
+  }
+  if (action === "checkIn") {
+    const ok = await confirm({
+      title: "到院签到",
+      message: "请确认已经到院，签到后进入候诊。",
+      confirmText: "确认签到",
+    });
+    if (!ok) return;
+  }
+  if (action === "pay") {
+    const ok = await confirm({
+      title: "确认支付",
+      message: `确认支付 ¥${money(a.amount)}？演示环境使用模拟支付，不会产生真实扣款。`,
+      confirmText: "确认支付",
+    });
+    if (!ok) return;
+  }
   busy.value = true;
   actionError.value = "";
   notice.value = "";
@@ -121,12 +169,19 @@ onUnmounted(() => {
 </script>
 <template>
   <RouterLink to="/appointments">我的预约</RouterLink>
-  <h1>{{ paymentPage ? "支付与预约结果" : "预约详情" }}</h1>
+  <PageHeader
+    :title="paymentPage ? '支付与预约结果' : '预约详情'"
+    :description="
+      paymentPage
+        ? '完成模拟支付后，预约即确认并取得就诊序号。'
+        : '查看预约状态、就诊凭证和就诊进度。'
+    "
+  />
   <p v-if="actionError" class="notice error" role="alert">{{ actionError }}</p>
-  <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+  <p v-if="notice" class="notice success" role="status">{{ notice }}</p>
   <RequestState :loading="loading && !data" :error="error" @retry="load"
     ><template v-if="data"
-      ><section class="status-panel">
+      ><section class="status-panel" :class="`status-panel--${statusTone}`">
         <div>
           <span class="eyebrow">当前预约状态</span>
           <h2>{{ currentLabel }}</h2>
@@ -139,7 +194,7 @@ onUnmounted(() => {
             }}
           </p>
           <p v-else-if="data.visit?.status === 'WAITING'">
-            请留意现场安排，就诊序号不代表预计等候时间。
+            就诊序号不代表预计等候时间。
           </p>
         </div>
         <div class="actions">
@@ -164,9 +219,15 @@ onUnmounted(() => {
           </button>
         </div>
       </section>
+      <StepProgress
+        v-if="showProgress"
+        :steps="appointmentSteps"
+        :current="progressStep"
+        label="就诊进度"
+      />
       <section v-if="paymentPage && canPay" class="panel stack">
         <h2>模拟支付</h2>
-        <p>本次为模拟支付。</p>
+        <p class="muted">演示环境使用模拟支付，不会产生真实扣款。</p>
         <button
           type="button"
           class="primary align-start"
@@ -179,7 +240,7 @@ onUnmounted(() => {
       <div class="detail-grid">
         <section class="panel stack">
           <h2>就诊凭证</h2>
-          <p class="ticket-date">{{ data.appointmentDate }}</p>
+          <p class="ticket-date">{{ longDate(data.appointmentDate) }}</p>
           <p>
             {{ data.startTime.slice(0, 5) }}–{{ data.endTime.slice(0, 5) }} ·
             {{ sessionNames[data.sessionType || ""] || "未知场次" }}
@@ -206,8 +267,10 @@ onUnmounted(() => {
             <dd>{{ data.appointmentNo }}</dd>
           </dl>
           <p v-if="data.visit" class="notice">
-            首次签到：{{ time(data.visit.checkInOpensAt) }} 至
-            {{ time(data.visit.checkInClosesAt) }}，结束时刻截止。
+            首次签到：{{ shortDate(data.appointmentDate) }}
+            {{ data.visit.checkInOpensAt.slice(11, 16) }}–{{
+              data.visit.checkInClosesAt.slice(11, 16)
+            }}，结束时刻截止。
           </p>
         </section>
         <section class="panel">
@@ -223,7 +286,7 @@ onUnmounted(() => {
             <dd>{{ time(data.paymentExpiresAt) }}</dd>
             <template v-if="data.paidAt">
               <dt>支付时间</dt>
-              <dd>{{ time(data.paidAt) }}</dd>
+              <dd>{{ dateTime(data.paidAt) }}</dd>
             </template>
           </dl>
         </section>
@@ -232,11 +295,11 @@ onUnmounted(() => {
         <h2>就诊进度 · {{ visitNames[data.visit.status] }}</h2>
         <dl class="facts">
           <dt>签到时间</dt>
-          <dd>{{ time(data.visit.checkedInAt) }}</dd>
+          <dd>{{ dateTime(data.visit.checkedInAt) }}</dd>
           <dt>开始接诊</dt>
-          <dd>{{ time(data.visit.startedAt) }}</dd>
+          <dd>{{ dateTime(data.visit.startedAt) }}</dd>
           <dt>完成接诊</dt>
-          <dd>{{ time(data.visit.completedAt) }}</dd>
+          <dd>{{ dateTime(data.visit.completedAt) }}</dd>
         </dl>
       </section></template
     ></RequestState

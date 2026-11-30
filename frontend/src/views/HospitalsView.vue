@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { api } from "../api";
 import { useRequest } from "../composables/useRequest";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
 import type { Hospital } from "../api/types";
 const { data, loading, error, run } = useRequest<Hospital[]>([]);
@@ -13,10 +14,16 @@ const load = () => run(api.hospitals);
 onMounted(load);
 </script>
 <template>
-  <h1>预约挂号</h1>
-  <p class="lead">选择医院，查看科室、医生和预约场次。</p>
+  <PageHeader
+    title="预约挂号"
+    description="选择医院，查看科室、医生和预约场次。"
+  >
+    <template #meta>
+      <p v-if="!loading" class="muted">共 {{ shown.length }} 家医院</p>
+    </template>
+  </PageHeader>
   <label class="search-field"
-    >医院名称<input v-model="keyword" placeholder="筛选当前已加载医院" /></label
+    >医院名称<input v-model="keyword" placeholder="搜索医院名称" /></label
   ><RequestState
     :loading="loading"
     :error="error"
@@ -24,7 +31,7 @@ onMounted(load);
     :empty-text="keyword ? '没有符合名称的医院' : '暂无医院资料'"
     @retry="load"
     ><div class="card-grid">
-      <article v-for="h in shown" :key="h.id" class="panel stack">
+      <article v-for="h in shown" :key="h.id" class="panel stack hospital-card">
         <h2>{{ h.name }}</h2>
         <p class="muted">{{ h.address }}</p>
         <RouterLink
@@ -33,6 +40,11 @@ onMounted(load);
           >选择医院</RouterLink
         >
       </article>
-    </div></RequestState
+    </div>
+    <template #empty>
+      <button type="button" @click="keyword ? (keyword = '') : load()">
+        {{ keyword ? "清除筛选" : "刷新" }}
+      </button>
+    </template></RequestState
   >
 </template>

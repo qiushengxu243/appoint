@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import ConfirmDialog from "./components/ConfirmDialog.vue";
 import { useAuth } from "./stores/auth";
 
+const adminLinks = [
+  { to: "/admin/catalog", label: "医院科室医生" },
+  { to: "/admin/booking-settings", label: "统一预约设置" },
+  { to: "/admin/doctor-accounts", label: "医生账号查询" },
+  { to: "/admin/doctor-accounts/bind", label: "医生账号绑定" },
+];
 const route = useRoute(),
   router = useRouter(),
   auth = useAuth();
@@ -68,23 +75,13 @@ function logout() {
     >
       <RouterLink v-if="staff" to="/booking">返回用户端</RouterLink>
       <template v-else
-        ><RouterLink
-          :class="{ 'is-current': route.path.startsWith('/booking') }"
-          to="/booking"
-          >预约挂号</RouterLink
-        ><RouterLink
-          :class="{ 'is-current': route.path.startsWith('/appointments') }"
-          to="/appointments"
-          >我的预约</RouterLink
+        ><RouterLink to="/booking">预约挂号</RouterLink
+        ><RouterLink to="/appointments">我的预约</RouterLink
         ><RouterLink to="/patients">就诊人</RouterLink></template
-      ><RouterLink
-        :class="{ 'is-current': route.path.startsWith('/notifications') }"
-        to="/notifications"
-        >消息中心</RouterLink
-      >
+      ><RouterLink to="/notifications">消息中心</RouterLink>
     </nav>
     <details v-if="!publicPage && auth.authenticated" class="account-menu">
-      <summary>
+      <summary :title="auth.session?.user.email">
         <img
           v-if="avatarUrl && !avatarFailed"
           class="menu-avatar"
@@ -116,15 +113,27 @@ function logout() {
   </header>
   <div :class="['shell', { 'admin-shell': admin }]">
     <aside v-if="admin" class="admin-nav" aria-label="管理菜单">
-      <strong>管理工作台</strong
-      ><RouterLink to="/admin/catalog">医院科室医生</RouterLink
-      ><RouterLink to="/admin/booking-settings">统一预约设置</RouterLink
-      ><RouterLink to="/admin/doctor-accounts">医生账号查询</RouterLink
-      ><RouterLink to="/admin/doctor-accounts/bind">医生账号绑定</RouterLink>
+      <strong>管理工作台</strong>
+      <RouterLink
+        v-for="item in adminLinks"
+        :key="item.to"
+        :to="item.to"
+        custom
+        v-slot="{ href, navigate, isExactActive }"
+      >
+        <a
+          :href="href"
+          :class="{ 'is-current': isExactActive }"
+          :aria-current="isExactActive ? 'page' : undefined"
+          @click="navigate"
+          >{{ item.label }}</a
+        >
+      </RouterLink>
     </aside>
     <main id="main"><RouterView /></main>
   </div>
   <footer class="footer">
-    医院预约服务 · 业务时间按北京时间（Asia/Shanghai）
+    <div class="footer-inner">医院预约 · 业务时间：北京时间</div>
   </footer>
+  <ConfirmDialog />
 </template>

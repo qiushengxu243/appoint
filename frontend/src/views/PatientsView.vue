@@ -5,10 +5,14 @@ import { api } from "../api";
 import type { Patient } from "../api/types";
 import { message } from "../api/client";
 import { useRequest } from "../composables/useRequest";
+import { useConfirm } from "../composables/useConfirm";
+import PageHeader from "../components/PageHeader.vue";
 import PatientForm from "../components/PatientForm.vue";
 import RequestState from "../components/RequestState.vue";
+import StatusTag from "../components/StatusTag.vue";
 const route = useRoute(),
-  router = useRouter();
+  router = useRouter(),
+  confirm = useConfirm();
 const { data, loading, error, run } = useRequest<Patient[]>([]);
 const editing = ref<Patient | "new" | null>(route.query.new ? "new" : null),
   actionError = ref(""),
@@ -24,13 +28,14 @@ async function saved(patient: Patient) {
   else await load();
 }
 async function toggle(patient: Patient) {
-  if (
-    busy.value ||
-    !window.confirm(
-      `${patient.enabled ? "停用" : "启用"}${patient.name}？已有预约不受影响。`,
-    )
-  )
-    return;
+  if (busy.value) return;
+  const ok = await confirm({
+    title: patient.enabled ? "停用就诊人" : "启用就诊人",
+    message: `${patient.enabled ? "停用" : "启用"}${patient.name}？已有预约不受影响。`,
+    confirmText: patient.enabled ? "停用" : "启用",
+    tone: patient.enabled ? "danger" : "primary",
+  });
+  if (!ok) return;
   busy.value = true;
   actionError.value = "";
   try {
@@ -45,13 +50,14 @@ async function toggle(patient: Patient) {
 onMounted(load);
 </script>
 <template>
-  <div class="section-heading">
-    <div>
-      <h1>就诊人</h1>
-      <p class="lead">维护预约使用的资料，修改不会重写历史凭证。</p>
-    </div>
-    <button class="primary" @click="editing = 'new'">新增就诊人</button>
-  </div>
+  <PageHeader
+    title="就诊人"
+    description="维护预约使用的资料，修改不会重写历史凭证。"
+  >
+    <template #actions>
+      <button class="primary" @click="editing = 'new'">新增就诊人</button>
+    </template>
+  </PageHeader>
   <p v-if="actionError" class="notice error" role="alert">{{ actionError }}</p>
   <section v-if="editing" class="panel">
     <h2>{{ editing === "new" ? "新增就诊人" : "编辑资料" }}</h2>
@@ -68,12 +74,15 @@ onMounted(load);
     :error="error"
     :empty="!data.length"
     empty-text="请先新增一位就诊人"
+    empty-description="填写姓名、证件和联系方式后即可预约。"
     @retry="load"
     ><div class="card-grid">
       <section v-for="p in data" :key="p.id" class="panel stack">
         <div class="section-heading">
           <h2>{{ p.name }}</h2>
-          <span class="tag">{{ p.enabled ? "已启用" : "已停用" }}</span>
+          <StatusTag :tone="p.enabled ? 'success' : 'neutral'">{{
+            p.enabled ? "已启用" : "已停用"
+          }}</StatusTag>
         </div>
         <dl class="facts">
           <dt>身份证</dt>

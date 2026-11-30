@@ -51,8 +51,7 @@ async function save() {
           minlength="18"
           maxlength="18"
           autocomplete="off"
-        /><small>完整证件号码由服务端校验，不代表外部实名认证。</small></label
-      >
+      /></label>
       <div v-else class="form">
         <span>身份证号码</span>
         <p>{{ patient?.documentNoMasked }}</p>

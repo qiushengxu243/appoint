@@ -3,8 +3,11 @@ import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { api } from "../api";
 import type { Department, Doctor, Hospital } from "../api/types";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
+import StepProgress from "../components/StepProgress.vue";
 import { useRequest } from "../composables/useRequest";
+import { bookingSteps } from "../lib/presentation";
 const route = useRoute(),
   departmentId = ref("");
 const { data, loading, error, run } = useRequest<{
@@ -46,8 +49,11 @@ watch(departmentId, load);
 <template>
   <RouterLink to="/booking">医院目录</RouterLink
   ><RequestState :loading="loading" :error="error" @retry="load"
-    ><h1>{{ data.hospital?.name || "医院资料不可用" }}</h1>
-    <p class="lead">{{ data.hospital?.address }}</p>
+    ><PageHeader
+      :title="data.hospital?.name || '医院资料不可用'"
+      :description="data.hospital?.address"
+    />
+    <StepProgress :steps="bookingSteps" :current="1" label="预约步骤" />
     <div class="directory-layout">
       <aside class="panel department-nav">
         <h2>选择科室</h2>
@@ -87,7 +93,7 @@ watch(departmentId, load);
             >查看场次</RouterLink
           >
         </article>
-        <p v-if="!data.doctors.length" class="panel feedback">
+        <p v-if="!data.doctors.length" class="panel state-panel">
           当前科室暂无医生，请选择其他科室。
         </p>
       </section>

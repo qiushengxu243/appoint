@@ -63,27 +63,28 @@ async function mount() {
   await nextTick();
 }
 
-it("展示环境、真实对应关系、长ID、密码说明与未绑定医生，并提供绑定入口", async () => {
+it("展示运行环境、真实对应关系、长ID与未绑定医生，并提供绑定入口", async () => {
   vi.spyOn(api, "doctorAccounts").mockResolvedValue(data);
   await mount();
   await vi.waitFor(() =>
     expect(root.querySelectorAll("tbody tr")).toHaveLength(2),
   );
   for (const text of [
-    "当前环境：test",
+    "运行环境",
+    "测试环境",
     "第一医院",
     "内科",
     "张医生",
     "9007199254740999",
     "test-doctor-001@example.local",
-    ".env.test",
     "第二医院",
     "骨科",
     "未绑定医生",
-    "未绑定账号",
-    "修改配置不会更新已有账号密码",
+    "未绑定",
   ])
     expect(root.textContent).toContain(text);
+  expect(root.textContent).not.toContain(".env.test");
+  expect(root.textContent).not.toContain("密码说明");
   expect(root.querySelector("a")?.getAttribute("href")).toBe(
     "/admin/doctor-accounts/bind",
   );

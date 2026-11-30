@@ -6,7 +6,14 @@ import type { Schedule, Hospital, Department, Doctor } from "../api/types";
 import { useBooking } from "../stores/booking";
 import { useRequest } from "../composables/useRequest";
 import RequestState from "../components/RequestState.vue";
-import { availabilityNames, money, time } from "../lib/presentation";
+import StepProgress from "../components/StepProgress.vue";
+import {
+  availabilityNames,
+  bookingSteps,
+  money,
+  shortDate,
+  time,
+} from "../lib/presentation";
 const route = useRoute(),
   router = useRouter(),
   booking = useBooking();
@@ -81,6 +88,7 @@ watch(() => route.fullPath, load, { immediate: true });
     <p v-if="!data.doctor || !data.hospital || !data.department" class="notice">
       请从医院目录重新选择医生，以核对完整预约信息。
     </p>
+    <StepProgress :steps="bookingSteps" :current="2" label="预约步骤" />
     <div class="booking-layout">
       <section class="panel">
         <div class="section-heading">
@@ -92,9 +100,10 @@ watch(() => route.fullPath, load, { immediate: true });
             v-for="date in dates"
             :key="date"
             :aria-pressed="day === date"
+            :aria-label="shortDate(date)"
             @click="day = date"
           >
-            {{ date }}
+            {{ shortDate(date) }}
           </button>
         </div>
         <div class="days">
@@ -104,7 +113,7 @@ watch(() => route.fullPath, load, { immediate: true });
             class="day"
             :class="{ 'mobile-hidden': date !== day }"
           >
-            <h3>{{ date }}</h3>
+            <h3>{{ shortDate(date) }}</h3>
             <button
               v-for="s in data.schedules.filter(
                 (s) => s.appointmentDate === date,
@@ -126,20 +135,20 @@ watch(() => route.fullPath, load, { immediate: true });
                     : availabilityNames[s.availability]
                 }}
                 · ¥{{ money(s.registrationFee) }}</span
-              ><small>停止新下单 {{ s.bookingClosesAt.slice(11, 16) }}</small>
+              ><small>预约截止 {{ s.bookingClosesAt.slice(11, 16) }}</small>
             </button>
           </section>
         </div>
-        <p v-if="!dates.length" class="feedback">
+        <p v-if="!dates.length" class="state-panel">
           暂无可查询场次，请重新选择医生。
         </p>
-        <p class="muted">
-          各场开诊前15分钟停止新预约；可用名额以提交结果为准。
-        </p>
+        <p class="muted">开诊前 15 分钟截止预约；名额以提交结果为准。</p>
       </section>
       <aside class="panel stack">
         <h2>本次预约</h2>
-        <p>{{ selected?.appointmentDate || "请选择场次" }}</p>
+        <p>
+          {{ selected ? shortDate(selected.appointmentDate) : "请选择场次" }}
+        </p>
         <p v-if="selected">
           {{ selected.startTime.slice(0, 5) }}–{{
             selected.endTime.slice(0, 5)
@@ -149,11 +158,11 @@ watch(() => route.fullPath, load, { immediate: true });
           {{ selected ? `¥${money(selected.registrationFee)}` : "—" }}
         </p>
         <p v-if="selected" class="muted">
-          停止新下单：{{ time(selected.bookingClosesAt) }}
+          预约截止：{{ time(selected.bookingClosesAt) }}
         </p>
-        <p>选中场次后尚未占号，下一步核对就诊人。</p>
+        <p>下一步核对就诊人与费用。</p>
         <button
-          class="primary"
+          class="primary submit-desktop"
           :disabled="
             !selected || !data.doctor || !data.hospital || !data.department
           "
@@ -162,6 +171,20 @@ watch(() => route.fullPath, load, { immediate: true });
           下一步：核对预约
         </button>
       </aside>
+    </div>
+    <div v-if="selected" class="mobile-cta">
+      <div>
+        <strong>{{ shortDate(selected.appointmentDate) }}</strong>
+        <p class="muted">
+          {{ selected.startTime.slice(0, 5) }}–{{
+            selected.endTime.slice(0, 5)
+          }}
+          · ¥{{ money(selected.registrationFee) }}
+        </p>
+      </div>
+      <div class="actions">
+        <button class="primary" @click="next">下一步：核对预约</button>
+      </div>
     </div></RequestState
   >
 </template>

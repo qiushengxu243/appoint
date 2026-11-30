@@ -4,8 +4,18 @@ import { api } from "../api";
 import type { DoctorDetail, DoctorRow, DoctorSession } from "../api/types";
 import { message } from "../api/client";
 import { useRequest } from "../composables/useRequest";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
-import { sessionNames, time, today, visitNames } from "../lib/presentation";
+import StatusTag from "../components/StatusTag.vue";
+import {
+  dateTime,
+  sessionNames,
+  shortDate,
+  today,
+  visitNames,
+  visitTone,
+} from "../lib/presentation";
+const detailDialog = ref<HTMLDialogElement | null>(null);
 const date = ref(today()),
   session = ref("MORNING_FIRST"),
   detail = ref<DoctorDetail | null>(null),
@@ -48,6 +58,8 @@ async function view(row: DoctorRow) {
     if (detailTarget.value === row.appointmentId) {
       detail.value = result;
       await nextTick();
+      if (typeof detailDialog.value?.showModal === "function")
+        detailDialog.value.showModal();
       document
         .querySelector<HTMLButtonElement>("#close-doctor-detail")
         ?.focus();
@@ -59,12 +71,14 @@ async function view(row: DoctorRow) {
     if (detailTarget.value === row.appointmentId) detailLoading.value = false;
   }
 }
-async function close() {
+function close() {
+  detailDialog.value?.close();
+}
+function onDetailClosed() {
   const target = detailTarget.value;
   detail.value = null;
   detailTarget.value = "";
-  await nextTick();
-  document.getElementById(`view-${target}`)?.focus();
+  void nextTick(() => document.getElementById(`view-${target}`)?.focus());
 }
 async function act(row: DoctorRow, action: "start-visit" | "complete-visit") {
   if (busy.value.has(row.appointmentId)) return;
@@ -84,18 +98,14 @@ async function act(row: DoctorRow, action: "start-visit" | "complete-visit") {
 }
 </script>
 <template>
-  <div class="section-heading">
-    <div>
-      <h1>当日接诊</h1>
-      <p class="lead">按本场就诊序号查看与接诊</p>
-    </div>
-    <div class="actions">
+  <PageHeader title="当日接诊" description="按本场就诊序号查看与接诊">
+    <template #actions>
       <label>日期<input v-model="date" type="date" required /></label
       ><button :disabled="loading" @click="load">刷新名单</button>
-    </div>
-  </div>
+    </template>
+  </PageHeader>
   <p v-if="actionError" class="notice error" role="alert">{{ actionError }}</p>
-  <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+  <p v-if="notice" class="notice success" role="status">{{ notice }}</p>
   <RequestState
     :loading="loading && (!data || data.context !== date + session)"
     :error="error"
@@ -124,6 +134,9 @@ async function act(row: DoctorRow, action: "start-visit" | "complete-visit") {
       <section class="panel">
         <h2>{{ sessionNames[session] }} · 人员名单</h2>
         <table v-if="data.rows.length" class="data-table">
+          <caption class="sr-only">
+            本场预约人员名单
+          </caption>
           <thead>
             <tr>
               <th>序号</th>
@@ -139,8 +152,12 @@ async function act(row: DoctorRow, action: "start-visit" | "complete-visit") {
                 <strong>{{ String(row.visitNumber).padStart(3, "0") }}</strong>
               </td>
               <td data-label="就诊人">{{ row.patientName }}</td>
-              <td data-label="状态">{{ visitNames[row.visitStatus] }}</td>
-              <td data-label="签到时间">{{ time(row.checkedInAt) }}</td>
+              <td data-label="状态">
+                <StatusTag :tone="visitTone(row.visitStatus)">{{
+                  visitNames[row.visitStatus]
+                }}</StatusTag>
+              </td>
+              <td data-label="签到时间">{{ dateTime(row.checkedInAt) }}</td>
               <td data-label="操作">
                 <div class="actions">
                   <button :id="`view-${row.appointmentId}`" @click="view(row)">
@@ -167,45 +184,60 @@ async function act(row: DoctorRow, action: "start-visit" | "complete-visit") {
             </tr>
           </tbody>
         </table>
-        <p v-else class="feedback">本场暂无预约</p>
-        <p class="muted">
-          号码顺序固定。未签到者不阻塞已签到者；详情只读，接诊操作在名单中完成。
-        </p>
+        <div v-else class="state-panel">
+          <span class="state-icon" aria-hidden="true">＋</span>
+          <h2>本场暂无预约</h2>
+          <p>切换日期或场次查看其他名单。</p>
+        </div>
+        <p class="muted">按就诊序号接诊；未签到不影响已签到患者。</p>
       </section>
       <p v-if="detailLoading" role="status">正在读取就诊详情…</p>
-      <aside v-if="detail" class="panel doctor-detail">
-        <div class="section-heading">
-          <h2>{{ detail.patient.name }} · 就诊详情</h2>
-          <button id="close-doctor-detail" @click="close">关闭详情</button>
+      <dialog
+        v-if="detail"
+        ref="detailDialog"
+        class="doctor-detail-dialog"
+        aria-labelledby="doctor-detail-title"
+        @close="onDetailClosed"
+      >
+        <div class="doctor-detail-body">
+          <div class="section-heading">
+            <h2 id="doctor-detail-title">
+              {{ detail.patient.name }} · 就诊详情
+            </h2>
+            <button id="close-doctor-detail" type="button" @click="close">
+              关闭详情
+            </button>
+          </div>
+          <dl class="facts">
+            <dt>预约单号</dt>
+            <dd>{{ detail.appointmentNo }}</dd>
+            <dt>就诊序号</dt>
+            <dd>{{ String(detail.visitNumber).padStart(3, "0") }}</dd>
+            <dt>身份证</dt>
+            <dd>{{ detail.patient.documentNoMasked }}</dd>
+            <dt>日期场次</dt>
+            <dd>
+              {{ shortDate(detail.appointmentDate) }}
+              {{ detail.startTime.slice(0, 5) }}–{{
+                detail.endTime.slice(0, 5)
+              }}
+            </dd>
+            <dt>医院医生</dt>
+            <dd>
+              {{ detail.doctor.hospital.name }} ·
+              {{ detail.doctor.department.name }} · {{ detail.doctor.name }}
+            </dd>
+            <dt>当前状态</dt>
+            <dd>{{ visitNames[detail.visit.status] }}</dd>
+            <dt>签到时间</dt>
+            <dd>{{ dateTime(detail.visit.checkedInAt) }}</dd>
+            <dt>开始接诊</dt>
+            <dd>{{ dateTime(detail.visit.startedAt) }}</dd>
+            <dt>完成接诊</dt>
+            <dd>{{ dateTime(detail.visit.completedAt) }}</dd>
+          </dl>
         </div>
-        <dl class="facts">
-          <dt>预约单号</dt>
-          <dd>{{ detail.appointmentNo }}</dd>
-          <dt>就诊序号</dt>
-          <dd>{{ String(detail.visitNumber).padStart(3, "0") }}</dd>
-          <dt>身份证</dt>
-          <dd>{{ detail.patient.documentNoMasked }}</dd>
-          <dt>日期场次</dt>
-          <dd>
-            {{ detail.appointmentDate }} {{ detail.startTime.slice(0, 5) }}–{{
-              detail.endTime.slice(0, 5)
-            }}
-          </dd>
-          <dt>医院医生</dt>
-          <dd>
-            {{ detail.doctor.hospital.name }} ·
-            {{ detail.doctor.department.name }} · {{ detail.doctor.name }}
-          </dd>
-          <dt>当前状态</dt>
-          <dd>{{ visitNames[detail.visit.status] }}</dd>
-          <dt>签到时间</dt>
-          <dd>{{ time(detail.visit.checkedInAt) }}</dd>
-          <dt>开始接诊</dt>
-          <dd>{{ time(detail.visit.startedAt) }}</dd>
-          <dt>完成接诊</dt>
-          <dd>{{ time(detail.visit.completedAt) }}</dd>
-        </dl>
-      </aside>
+      </dialog>
     </div></RequestState
   >
 </template>

@@ -6,8 +6,16 @@ import type { Patient } from "../api/types";
 import { message } from "../api/client";
 import { useBooking } from "../stores/booking";
 import { useRequest } from "../composables/useRequest";
-import { money, time, sessionNames } from "../lib/presentation";
+import {
+  bookingSteps,
+  money,
+  shortDate,
+  time,
+  sessionNames,
+} from "../lib/presentation";
+import PageHeader from "../components/PageHeader.vue";
 import RequestState from "../components/RequestState.vue";
+import StepProgress from "../components/StepProgress.vue";
 const route = useRoute(),
   router = useRouter(),
   booking = useBooking();
@@ -62,8 +70,11 @@ onMounted(() => {
 });
 </script>
 <template>
-  <h1>核对这次预约</h1>
-  <p class="lead">提交前核对就诊人、时间、费用与取消限制。</p>
+  <PageHeader
+    title="核对这次预约"
+    description="提交前核对就诊人、时间、费用与取消限制。"
+  />
+  <StepProgress :steps="bookingSteps" :current="3" label="预约步骤" />
   <p v-if="submitError" class="notice error" role="alert">{{ submitError }}</p>
   <div role="status">
     <p v-if="submitStatus" class="notice">{{ submitStatus }}</p>
@@ -81,7 +92,7 @@ onMounted(() => {
       <section v-if="booking.pending" class="panel stack">
         <h2>本次预约</h2>
         <p>
-          {{ booking.pending.body.appointmentDate }} ·
+          {{ shortDate(booking.pending.body.appointmentDate) }} ·
           {{ sessionNames[booking.pending.body.sessionType] }}
         </p>
       </section>
@@ -119,16 +130,16 @@ onMounted(() => {
             </dd>
             <dt>日期与场次</dt>
             <dd>
-              {{ selected.schedule.appointmentDate }}
+              {{ shortDate(selected.schedule.appointmentDate) }}
               {{ selected.schedule.startTime.slice(0, 5) }}–{{
                 selected.schedule.endTime.slice(0, 5)
               }}
             </dd>
-            <dt>停止新下单</dt>
+            <dt>预约截止</dt>
             <dd>{{ time(selected.schedule.bookingClosesAt) }}</dd>
           </dl>
           <p class="muted">
-            到院首次签到：开诊前30分钟起至场次结束前。订单支付截止在提交成功后显示。
+            签到：开诊前 30 分钟至场次结束；支付截止时间将在提交后显示。
           </p>
         </section>
       </section>
@@ -139,7 +150,7 @@ onMounted(() => {
           <p id="booking-cancel-policy">
             支付期限内可以取消待支付预约。付款确认后无法自助取消。
           </p>
-          <p>提交前尚未占号，最终名额与费用以创建结果为准。</p>
+          <p>名额与费用以提交结果为准。</p>
           <p v-if="!valid" class="notice error">
             当前场次不可新预约，请返回重新选择。
           </p>
@@ -152,7 +163,7 @@ onMounted(() => {
           >
         </template>
         <button
-          class="primary"
+          class="primary submit-desktop"
           :disabled="
             booking.busy ||
             (!booking.pending && (!valid || !patientId || !acknowledged))
@@ -171,6 +182,38 @@ onMounted(() => {
           >返回选择场次</RouterLink
         >
       </aside>
+    </div>
+    <div v-if="selected || booking.pending" class="mobile-cta">
+      <div v-if="booking.pending">
+        <strong>预约结果待确认</strong>
+        <p class="muted">
+          {{ shortDate(booking.pending.body.appointmentDate) }} ·
+          {{ sessionNames[booking.pending.body.sessionType] }}
+        </p>
+      </div>
+      <div v-else-if="selected">
+        <strong class="price"
+          >¥{{ money(selected.schedule.registrationFee) }}</strong
+        >
+        <p class="muted">
+          {{ shortDate(selected.schedule.appointmentDate) }}
+          {{ selected.schedule.startTime.slice(0, 5) }}–{{
+            selected.schedule.endTime.slice(0, 5)
+          }}
+        </p>
+      </div>
+      <div class="actions">
+        <button
+          class="primary"
+          :disabled="
+            booking.busy ||
+            (!booking.pending && (!valid || !patientId || !acknowledged))
+          "
+          @click="submit"
+        >
+          {{ booking.busy ? "正在提交…" : "提交预约" }}
+        </button>
+      </div>
     </div></RequestState
   >
 </template>

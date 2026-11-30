@@ -39,7 +39,7 @@ http.interceptors.response.use(
     return Promise.reject(
       new ApiError(
         error.response?.data?.message ||
-          (status ? "请求失败，请重试。" : "网络连接失败，请检查连接后重试。"),
+          (status ? "请求失败，请重试。" : "网络连接失败，请稍后重试。"),
         status,
         error.response?.data?.code || 0,
       ),
