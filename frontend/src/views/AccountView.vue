@@ -145,23 +145,20 @@ onBeforeUnmount(() => {
           >
         </div>
         <div class="avatar-controls">
-          <label for="avatar-file">选择头像图片</label>
+          <span id="avatar-label" class="avatar-control-label">头像图片</span>
           <input
             id="avatar-file"
             ref="fileInput"
             name="file"
             type="file"
+            class="sr-only"
             accept="image/jpeg,image/png,image/webp"
+            aria-labelledby="avatar-label"
             aria-describedby="avatar-help"
             @change="chooseFile"
           />
-          <p id="avatar-help" class="muted">
-            支持 JPEG、PNG、WebP，大小不超过 2 MB。
-          </p>
-          <p v-if="selected" class="muted avatar-file-name">
-            已选择：{{ selected.name }}
-          </p>
           <div class="actions">
+            <label class="button" for="avatar-file">选择图片</label>
             <button class="primary" type="submit" :disabled="busy">
               {{ busy ? "处理中…" : "上传头像" }}
             </button>
@@ -175,6 +172,12 @@ onBeforeUnmount(() => {
               删除头像
             </button>
           </div>
+          <p id="avatar-help" class="muted">
+            支持 JPEG、PNG、WebP，大小不超过 2 MB。
+          </p>
+          <p v-if="selected" class="muted avatar-file-name">
+            已选择：{{ selected.name }}
+          </p>
           <p v-if="actionError" class="notice error" role="alert">
             {{ actionError }}
           </p>

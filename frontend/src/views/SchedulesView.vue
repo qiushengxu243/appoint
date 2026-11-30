@@ -154,9 +154,10 @@ watch(() => route.fullPath, load, { immediate: true });
             selected.endTime.slice(0, 5)
           }}
         </p>
-        <p class="price">
-          {{ selected ? `¥${money(selected.registrationFee)}` : "—" }}
+        <p v-if="selected" class="price">
+          ¥{{ money(selected.registrationFee) }}
         </p>
+        <p v-else class="muted">选择场次后显示费用</p>
         <p v-if="selected" class="muted">
           预约截止：{{ time(selected.bookingClosesAt) }}
         </p>

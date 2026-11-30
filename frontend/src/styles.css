@@ -1539,3 +1539,13 @@ img.profile-avatar {
     animation-duration: 6s;
   }
 }
+.avatar-control-label {
+  color: var(--muted);
+  font-size: 14px;
+}
+.avatar-controls input.sr-only {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+}
