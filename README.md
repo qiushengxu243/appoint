@@ -117,4 +117,10 @@ npm test --prefix frontend                # 前端 Vitest
 python3 -B -m unittest discover -s src/test/python  # 环境脚本回归
 ```
 
-MySQL、Redis 和 RabbitMQ 集成测试需要 Docker，自行启动临时容器。各套自动化测试使用独立资源；`regression` 和 `mysql-it` 不连接通知 Broker，`rabbit-it` 使用临时 RabbitMQ。
+三类后端测试使用互相隔离的资源：
+
+- `./mvnw clean test`：H2 和内存 Redis，不连接 RabbitMQ，不需要 Docker。
+- `./mvnw -Pmysql-it clean verify`：Testcontainers 临时启动 MySQL 和 Redis，不连接 RabbitMQ，需要 Docker。
+- `./mvnw -Prabbit-it clean verify`：Testcontainers 临时启动 MySQL、Redis 和 RabbitMQ，验证通知投递、幂等和死信，需要 Docker。
+
+临时容器由 Testcontainers 自动创建和销毁；只需本机 Docker 可用，不需要手动启动 compose 中的 MySQL、Redis 或 RabbitMQ。各套测试使用独立的数据库/Redis 命名空间和临时 Broker，不会影响 demo、dev、test 常驻资源。
