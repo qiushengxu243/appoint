@@ -40,7 +40,7 @@
 | [15-account-avatar-preview.png](15-account-avatar-preview.png) | 头像选择预览 |
 | [16-account-avatar.png](16-account-avatar.png) | 头像上传后的个人信息页 |
 | [17-account-menu.png](17-account-menu.png) | 账号菜单 |
-| [doubao.jpg](doubao.jpg) | 头像上传演示素材 |
+| [ImageExample.jpg](ImageExample.jpg) | 头像上传演示素材 |
 
 ## 预约流程
 
