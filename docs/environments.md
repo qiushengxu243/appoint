@@ -48,7 +48,15 @@ docker compose --env-file compose.env up -d --wait
 | 医生 | `<环境>-doctor-001@example.local` 至 `<环境>-doctor-018@example.local` |
 | 演示用户 | `demo-user@example.local` |
 
-初始密码取自对应 `.env.<环境>` 的 `LOCAL_SEED_PASSWORD`。dev/test 普通启动保留已有账号密码。使用管理员登录后，在「管理工作台 → 医生账号查询」查看实际的医生账号和绑定状态。dev/test 普通用户可以自行注册。
+初始密码取自对应 `.env.<环境>` 的 `LOCAL_SEED_PASSWORD`，同一环境预置的管理员、医生和演示用户初始密码相同。可在项目根目录读取当前值：
+
+```bash
+grep '^LOCAL_SEED_PASSWORD=' .env.demo
+```
+
+首次 `init` 从 `.env.<环境>.example` 复制生成配置文件，未修改模板时模板值即为初始密码。同一邮箱在不同环境是独立账号，登录时前后端必须运行同一环境。demo 每次启动重建数据，账号按当时的 `LOCAL_SEED_PASSWORD` 重建；dev/test 普通启动保留已有账号密码，修改配置后需执行[重置环境](#重置环境)才会按新密码重建。
+
+使用管理员登录后，在「管理工作台 → 医生账号查询」查看实际的医生账号和绑定状态。管理员删除样例医生档案后，普通启动不会重新创建对应医生账号。dev/test 普通用户可以自行注册，验证码在 Mailpit 查看。MySQL、RabbitMQ 和 SeaweedFS 等共享容器凭据见 `compose.env`，与业务账号分开；账号速查和常见登录问题见 [README 登录账号与密码](../README.md#登录账号与密码)。
 
 ## 重置环境
 
